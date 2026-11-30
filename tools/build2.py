@@ -121,6 +121,7 @@ ORIG.write_text(src,encoding="utf-8")
 pj=REPO/"tools/pending.json"; txt=pj.read_text(encoding="utf-8")
 ent={str(f["n"]):f["reason"] for f in footnotes if f["reason"]}
 blk='"footnotes": {\n'+",\n".join(f'  {json.dumps(k)}: {json.dumps(v,ensure_ascii=False)}' for k,v in sorted(ent.items(),key=lambda kv:int(kv[0])))+"\n },"
-txt2=re.sub(r'"footnotes": (\{\},|\{.*?\n \},)',lambda m:blk,txt,count=1,flags=re.S)
+txt2,nsub=re.subn(r'"footnotes": (\{\},|\{.*?\n\s*\},)',lambda m:blk,txt,count=1,flags=re.S)
+assert nsub==1, "pending.json footnotes block not found"
 pj.write_text(txt2,encoding="utf-8"); json.loads(txt2)
 print("footnotes",len(footnotes),"explicit pending",len(ent),"keys",keys,"pages",pages)
