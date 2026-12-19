@@ -77,6 +77,8 @@ def blocks_of(sec):
         cls = el.get("class") or []
         if el.name == "div" and "folio" in cls:
             continue
+        if el.name == "div" and "plan" in cls:
+            continue
         if el.name == "div" and "cover" in cls:
             for c in el.find_all(True, recursive=False):
                 cc = c.get("class") or []

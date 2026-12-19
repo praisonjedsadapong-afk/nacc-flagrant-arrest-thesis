@@ -48,6 +48,17 @@ def parse(path):
             no,name=[x.strip() for x in ln[2:].split("|")]; n=re.search(r"\d+",no).group()
             ch=dict(no=no,n=n,name=name,id=f"ch{n}")
             parts.append(f'<section class="sheet chapter"><h2 class="chtitle" id="ch{n}"><span class="chno">{no}</span><span class="chname">{name}</span></h2>')
+        elif ln.strip()==":::plan":
+            items=[]; i+=1
+            while i<len(lines) and lines[i].strip()!=":::":
+                if lines[i].strip(): items.append(lines[i].strip())
+                i+=1
+            ps=[]
+            for it in items:
+                if ": " in it:
+                    lab,tx=it.split(": ",1); ps.append(f"<p><strong>{html.escape(lab,quote=False)}:</strong> {html.escape(tx,quote=False)}</p>")
+                else: ps.append(f"<p>{html.escape(it,quote=False)}</p>")
+            parts.append('<div class="plan"><p><em>แนวทางการเขียนหัวข้อนี้ (บันทึกไว้ก่อน ยังไม่ใช่เนื้อหาเล่ม)</em></p>'+"".join(ps)+"</div>")
         elif ln.startswith("### "):
             t=ln[4:].strip(); heads.append((2,t,slug(t))); parts.append(f'<h4 class="hB" id="{slug(t)}">{t}</h4>')
         elif ln.startswith("## "):
@@ -92,7 +103,7 @@ for cid,no,nm,heads,body,w in chapters:
     for p in re.split(r'(?=<h[34] class="h[AB]")',body):
         m=re.match(r'<h[34] class="h[AB]" id="([^"]+)"',p)
         if m: pages[m.group(1)]=1+int(pos/CPP)
-        t=plain(p)
+        t=plain(re.sub(r'<div class="plan">.*?</div>','',p,flags=re.S))
         for n in re.findall(r'id="fnref-(\d+)"',p): t+=plain(footnotes[int(n)-1]["text"])
         pos+=len(t)+700*p.count("<table>")+25*p.count("<tr>")
     pos=(int(pos/CPP)+1)*CPP
