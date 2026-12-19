@@ -1,5 +1,6 @@
 // สร้างไฟล์ Word (.docx) ของสารนิพนธ์จาก JSON ที่ extract.py สกัดไว้
-// ใช้: node tools/docx/build.js thesis.json out.docx clean|marked
+// ใช้: node tools/docx/build.js thesis.json out.docx clean|marked [ch1..ch5]
+//   ถ้าระบุ ch1..ch5 จะสร้างเฉพาะบทนั้น (เลขหน้าเริ่ม 1; เลขเชิงอรรถต้องตั้งต่อด้วย numstart.py)
 //   clean  = ฉบับสะอาด ไม่มีไฮไลต์และป้ายรอตรวจสอบ
 //   marked = ฉบับทำงาน มีไฮไลต์สีตามแหล่ง (เขียว=ผู้วิจัยเขียนเอง ส้ม=อ้างถึงผ่านเล่มอื่น ฟ้า=ส่วนเจตนารมณ์ที่ผู้ใช้ทำไฮไลต์)
 //            และป้าย [รอตรวจสอบ: เหตุผล] ที่เชิงอรรถ/บรรณานุกรมที่ยังไม่ยืนยัน (พื้นเหลือง)
@@ -12,9 +13,9 @@ const {
   TableOfContents, NumberFormat, ShadingType, SectionType, TabStopType, Tab,
 } = D;
 
-const [, , jsonPath, outPath, mode] = process.argv;
-if (!jsonPath || !outPath || !["clean", "marked"].includes(mode)) {
-  console.error("ใช้: node build.js thesis.json out.docx clean|marked");
+const [, , jsonPath, outPath, mode, onlyChapter] = process.argv;
+if (!jsonPath || !outPath || !["clean", "marked"].includes(mode) || (onlyChapter && !/^ch[1-5]$/.test(onlyChapter))) {
+  console.error("ใช้: node build.js thesis.json out.docx clean|marked [ch1..ch5]");
   process.exit(1);
 }
 const marked = mode === "marked";
@@ -41,7 +42,13 @@ const tagRun = (reason, size) =>
 
 // ---------- เชิงอรรถจริง ----------
 const footnotes = {};
+let usedFn = null;
+if (onlyChapter) {
+  usedFn = new Set();
+  for (const b of data.sections.find((x) => x.id === onlyChapter).blocks) for (const r of b.r || []) if (r.fn) usedFn.add(String(r.fn));
+}
 for (const [n, rs] of Object.entries(data.footnotes)) {
+  if (usedFn && !usedFn.has(n)) continue;
   const kids = mkRuns([{ t: " " }, ...rs], { size: 28 });
   if (marked && data.tags_fn[n]) kids.push(tagRun(data.tags_fn[n], 28));
   footnotes[n] = { children: [new Paragraph({ spacing: { after: 40 }, children: kids })] };
@@ -149,10 +156,21 @@ for (const id of ["biblio", "vita"]) {
   });
 }
 
+if (onlyChapter) {
+  sections.length = 0;
+  sections.push({
+    properties: numbered(NumberFormat.DECIMAL, 1, true),
+    headers: { default: pageHeader(), first: blankHeader() },
+    children: build(secOf(onlyChapter).blocks),
+  });
+  const refs = [...usedFn].map(Number);
+  if (refs.length) console.log("FIRSTFN", Math.min(...refs));
+}
+
 const doc = new Document({
   creator: "สารนิพนธ์",
   title: THAI_TITLE,
-  description: marked ? "ฉบับทำงาน (มีไฮไลต์และป้ายรอตรวจสอบ)" : "ฉบับสะอาด",
+  description: (onlyChapter ? onlyChapter + " " : "") + (marked ? "ฉบับทำงาน (มีไฮไลต์และป้ายรอตรวจสอบ)" : "ฉบับสะอาด"),
   features: { updateFields: true },
   footnotes,
   styles: {
