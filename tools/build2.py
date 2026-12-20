@@ -38,6 +38,7 @@ def render(t):
         if key: keys[key]=n
         out.append(f'<sup class="fnref" id="fnref-{n}"><a href="#fn-{n}">{n}</a></sup>'); pos=m.end()
     out.append(inline(t[pos:])); return "".join(out)
+def strike(t): return re.sub(r"~~(.+?)~~",r"<del>\1</del>",t)
 def slug(t): return "s-"+t.replace("“","").replace("”","").replace(" ","-")
 def parse(path):
     lines=path.read_text(encoding="utf-8").split("\n"); parts=[]; heads=[]; ch=None; i=0
@@ -56,8 +57,8 @@ def parse(path):
             ps=[]
             for it in items:
                 if ": " in it:
-                    lab,tx=it.split(": ",1); ps.append(f"<p><strong>{html.escape(lab,quote=False)}:</strong> {html.escape(tx,quote=False)}</p>")
-                else: ps.append(f"<p>{html.escape(it,quote=False)}</p>")
+                    lab,tx=it.split(": ",1); ps.append(f"<p><strong>{html.escape(lab,quote=False)}:</strong> {strike(html.escape(tx,quote=False))}</p>")
+                else: ps.append(f"<p>{strike(html.escape(it,quote=False))}</p>")
             parts.append('<div class="plan"><p><em>แนวทางการเขียนหัวข้อนี้ (บันทึกไว้ก่อน ยังไม่ใช่เนื้อหาเล่ม)</em></p>'+"".join(ps)+"</div>")
         elif ln.startswith("### "):
             t=ln[4:].strip(); heads.append((2,t,slug(t))); parts.append(f'<h4 class="hB" id="{slug(t)}">{t}</h4>')
