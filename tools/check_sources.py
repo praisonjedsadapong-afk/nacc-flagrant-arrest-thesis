@@ -43,7 +43,7 @@ def footnotes(text):
 
 def classify(fn, prev):
     s = fn.replace("//", "").strip()
-    if s.startswith(("เรื่องเดียวกัน", "Id.")):
+    if s.startswith(("เรื่องเดียวกัน", "Id.", "Ibid")):
         return prev if prev else ("อื่น", "?")
     if s.startswith("คำพิพากษา") or s.startswith("ศาลฎีกา"):
         return ("ฎีกา", s[:40])
