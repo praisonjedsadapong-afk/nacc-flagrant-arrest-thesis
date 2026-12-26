@@ -21,3 +21,4 @@ and order his release if the detention is not lawful.
 ## ข้อสังเกตของผู้ช่วย
 - ไทยมีคำประกาศ (declaration) ต่อข้อ 9 วรรค 3 ตาม A/HRC/WG.6/12/THA/2 (ดู `sources/excerpts/un-upr-compilation-thailand-2011.md`) ยังไม่ทราบถ้อยคำ จึงยังไม่ควรเขียนว่าไทยผูกพันข้อ 9 (3) เต็มตัว
 - เชิงอรรถ ICCPR ในบทที่ 1 อ้างเฉพาะข้อ 9 (1) ถ้อยคำที่ยืนยันแล้วครอบคลุมข้อ 9 ทั้ง 5 วรรค
+- **ปรับข้อมูล 2026-12-26:** ไทยถอนคำประกาศต่อข้อ 9 วรรค 3 แล้วเมื่อ 6 กรกฎาคม 2555 ตาม United Nations Treaty Collection (Chapter IV, 4 หมายเหตุ 41) ดูถ้อยคำที่ `intl-instruments-s3.3-for-confirmation.md` ข้อ 2
