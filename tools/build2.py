@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """สร้างบทที่เขียนแล้ว (ไฟล์ /tmp/new2/chN.txt) ลงใน draft/original.html ส่วนบทที่ยังไม่มีไฟล์คงเป็น [รอเขียนใหม่]"""
-import re, json, html
+import re, json, html, math, unicodedata
 from pathlib import Path
 NEW=Path("/tmp/new2"); REPO=Path("/home/user/nacc-flagrant-arrest-thesis"); ORIG=REPO/"draft/original.html"
 MACROS={
@@ -97,17 +97,44 @@ sub=lambda s: re.sub(r"\{\{(\w+)\}\}",lambda m:str(keys[m.group(1)]),s)
 chapters=[(c,n,m,h,sub(b),w) for c,n,m,h,b,w in chapters]
 for f in footnotes: f["text"]=sub(f["text"])
 notes='<section class="sheet notes" id="notes"><p class="secheadctr">เชิงอรรถ</p><ol class="fnlist">'+"".join(f'<li id="fn-{f["n"]}"><a class="back" href="#fnref-{f["n"]}">↑</a> {inline(f["text"])}</li>' for f in footnotes)+"</ol></section>"
-plain=lambda t:re.sub(r"<[^>]+>","",t); CPP=1500; pos=0; pages={}
+# ประมาณเลขหน้าในสารบัญจากจำนวนบรรทัดของเล่มพิมพ์ (A4 ขอบตามคู่มือ SPU, Angsana New 16 pt, เชิงอรรถ 14 pt)
+# วัดจากสารนิพนธ์ที่จัดหน้าด้วยฟอนต์จริง: บรรทัดเต็ม ~80 ตัวอักษร (ไม่นับสระบน/ล่างและวรรณยุกต์) ระยะบรรทัด ~21.7 pt
+# แล้วปรับลงเผื่อการตัดคำท้ายบรรทัดให้ตรงกับหน้าที่จัดจริงด้วย LibreOffice (ต่างไม่เกิน 1 หน้า ณ 2026-12-27)
+# หน่วยของ pos = บรรทัดเนื้อความ; เลขหน้าจริงต้องดูจากไฟล์ Word
+CPL=76; LPP=30   # ตัวอักษรต่อบรรทัด / บรรทัดต่อหน้า
+plain=lambda t:html.unescape(re.sub(r"<[^>]+>","",t))
+glyphs=lambda t:sum(1 for c in plain(t) if unicodedata.category(c)!="Mn")
+nlines=lambda t,cpl,ind=0:max(1,math.ceil((glyphs(t)+ind)/cpl))
+def height(p):
+    """ความสูงของส่วนหนึ่งของบท (หน่วย = บรรทัดเนื้อความ) รวมเชิงอรรถ"""
+    p=re.sub(r'<div class="plan">.*?</div>','',p,flags=re.S); h=0.0
+    for tag,cls,body in re.findall(r'<(h[234]|p|tr)\b(?: class="([^"]*)")?[^>]*>(.*?)</\1>',p,re.S):
+        body=re.sub(r'<sup class="fnref".*?</sup>','',body)
+        if tag=="h2": h+=3+1.25*nlines(body,CPL*16/20*0.93)
+        elif tag=="h3": h+=1.25+1.13*nlines(body,CPL*16/18*0.93)
+        elif tag=="h4": h+=nlines(body,CPL*0.93,8)
+        elif tag=="tr": h+=max(1,glyphs(body)/45)
+        elif cls=="quote": h+=nlines(body,CPL*0.74)
+        elif cls and cls.startswith("li"): h+=nlines(body,CPL*0.83)
+        else: h+=nlines(body,CPL,7)
+    for n in re.findall(r'id="fnref-(\d+)"',p): h+=0.09+0.876*nlines(footnotes[int(n)-1]["text"],CPL*16/14,3)
+    return h
+pos=0.0; pages={}
+newpage=lambda x:math.ceil(x/LPP-1e-9)*LPP
 for cid,no,nm,heads,body,w in chapters:
     if not w: continue
-    pages[cid]=1+int(pos/CPP)
+    pages[cid]=1+int(pos/LPP)
     for p in re.split(r'(?=<h[34] class="h[AB]")',body):
         m=re.match(r'<h[34] class="h[AB]" id="([^"]+)"',p)
-        if m: pages[m.group(1)]=1+int(pos/CPP)
-        t=plain(re.sub(r'<div class="plan">.*?</div>','',p,flags=re.S))
-        for n in re.findall(r'id="fnref-(\d+)"',p): t+=plain(footnotes[int(n)-1]["text"])
-        pos+=len(t)+700*p.count("<table>")+25*p.count("<tr>")
-    pos=(int(pos/CPP)+1)*CPP
+        # หัวข้อที่ตกบรรทัดท้ายหน้าจะไปขึ้นหน้าใหม่พร้อมเนื้อความ
+        if m: pages[m.group(1)]=1+int((pos+(2.5 if p.startswith("<h3") else 1.5))/LPP)
+        pos+=height(p)
+    pos=newpage(pos)
+# บรรณานุกรมและประวัติผู้เขียนนับหน้าต่อจากบทที่ 5
+b0=src.index('<section class="sheet " id="biblio"'); b1=src.index("</section>",b0)
+pages["biblio"]=1+int(pos/LPP)
+pos=newpage(pos+3+sum(nlines(x,CPL*0.9) for x in re.findall(r"<p\b[^>]*>(.*?)</p>",src[b0:b1],re.S)))
+pages["vita"]=1+int(pos/LPP)
 toc=['<section class="sheet " id="toc"><div class="folio">IV</div><p class="secheadctr">สารบัญ</p>']
 for h,t,pg in [("abs-th","บทคัดย่อภาษาไทย","I"),("abs-en","บทคัดย่อภาษาอังกฤษ","II"),("ack","กิตติกรรมประกาศ","III"),("toc","สารบัญ","IV")]:
     toc.append(f'<p class="toc t0"><span class="tl"><a href="#{h}">{t}</a></span><span class="tp">{pg}</span></p>')
@@ -123,7 +150,7 @@ for cid,no,nm,heads,body,w in chapters:
             nav.append(f'<li class="s{"A" if lvl==1 else "B"}"><a href="#{sid}">{t}</a></li>')
         nav.append("</ul>")
     nav.append("</li>")
-toc+=['<p class="toc t0"><span class="tl"><a href="#biblio">บรรณานุกรม</a></span><span class="tp">-</span></p>','<p class="toc t0"><span class="tl"><a href="#vita">ประวัติผู้เขียน</a></span><span class="tp">-</span></p>','</section>']
+toc+=['<p class="toc t0"><span class="tl"><a href="#biblio">บรรณานุกรม</a></span><span class="tp">'+str(pages["biblio"])+'</span></p>','<p class="toc t0"><span class="tl"><a href="#vita">ประวัติผู้เขียน</a></span><span class="tp">'+str(pages["vita"])+'</span></p>','</section>']
 nav.append('<li class="sc"><a href="#biblio">บรรณานุกรม</a></li><li class="sc"><a href="#notes">เชิงอรรถ</a></li></ul>')
 t0=src.index('<section class="sheet " id="toc">'); t1=src.index("</section>",t0)+len("</section>"); src=src[:t0]+"\n".join(toc)+src[t1:]
 n0=src.index("<nav><ul>"); n1=src.index("</nav>",n0); src=src[:n0]+"".join(nav)+src[n1:]
