@@ -86,6 +86,7 @@ function build(blocks, ctx = {}) {
       case "chtitle": out.push(new Paragraph({ heading: HeadingLevel.HEADING_1, alignment: AlignmentType.CENTER, spacing: { before: 720, after: 600 }, children: [new TextRun({ text: `${b.no} ${b.name}`, font: FONT, size: 40, bold: true })] })); break;
       case "hA": out.push(new Paragraph({ heading: HeadingLevel.HEADING_2, children: mkRuns(r, { size: 36, bold: true }) })); break;
       case "hB": out.push(new Paragraph({ heading: HeadingLevel.HEADING_3, children: mkRuns(r, { size: 32, bold: true }) })); break;
+      case "hC": out.push(new Paragraph({ heading: HeadingLevel.HEADING_4, children: mkRuns(r, { size: 32, bold: true }) })); break;
       case "p": out.push(new Paragraph({ alignment: J, indent: { firstLine: 720 }, children: mkRuns(r, { size: 32 }) })); break;
       case "li": out.push(new Paragraph({ alignment: J, tabStops: [{ type: TabStopType.LEFT, position: 1440 }], indent: { left: 1440, hanging: 360 }, children: [new TextRun({ text: b.mk, font: FONT, size: 32 }), new TextRun({ children: [new Tab()], font: FONT, size: 32 }), ...mkRuns(r, { size: 32 })] })); break;
       case "quote": out.push(new Paragraph({ alignment: J, indent: { left: 1440, right: 720 }, children: mkRuns(r, { size: 32 }) })); break;
@@ -136,7 +137,7 @@ sections.push({
   headers: { default: pageHeader() },
   children: [
     new Paragraph({ alignment: AlignmentType.CENTER, spacing: { after: 520 }, children: [new TextRun({ text: "สารบัญ", font: FONT, size: 36, bold: true })] }),
-    new TableOfContents("สารบัญ", { hyperlink: true, headingStyleRange: "1-2" }),
+    new TableOfContents("สารบัญ", { hyperlink: true, headingStyleRange: "1-3" }),
   ],
 });
 // บทที่ 1-5 เลขอารบิก หน้าแรกของบทไม่พิมพ์เลข นับต่อเนื่อง
@@ -179,6 +180,7 @@ const doc = new Document({
       heading1: { run: { font: FONT, size: 40, bold: true }, paragraph: { spacing: { before: 0, after: 0 }, keepNext: true, outlineLevel: 0 } },
       heading2: { run: { font: FONT, size: 36, bold: true }, paragraph: { spacing: { before: 540, after: 0 }, keepNext: true, outlineLevel: 1 } },
       heading3: { run: { font: FONT, size: 32, bold: true }, paragraph: { spacing: { before: 0, after: 0 }, indent: { firstLine: 720 }, keepNext: true, outlineLevel: 2 } },
+      heading4: { run: { font: FONT, size: 32, bold: true }, paragraph: { spacing: { before: 0, after: 0 }, indent: { firstLine: 1080 }, keepNext: true, outlineLevel: 3 } },
     },
     paragraphStyles: [
       { id: "TOC1", name: "toc 1", basedOn: "Normal", next: "Normal", run: { font: FONT, size: 32 }, paragraph: { spacing: { before: 60, after: 0 } } },

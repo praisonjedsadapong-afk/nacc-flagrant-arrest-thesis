@@ -97,6 +97,8 @@ def blocks_of(sec):
             out.append({"k": "hA", "r": runs(el)})
         elif el.name == "h4":
             out.append({"k": "hB", "r": runs(el)})
+        elif el.name == "h5":
+            out.append({"k": "hC", "r": runs(el)})
         elif el.name == "p" and "li" in cls:
             out.append({"k": "li", "mk": text(el.find(class_="mk")), "r": runs(el.find(class_="tx"))})
         elif el.name == "p" and "quote" in cls:

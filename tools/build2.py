@@ -60,6 +60,8 @@ def parse(path):
                     lab,tx=it.split(": ",1); ps.append(f"<p><strong>{html.escape(lab,quote=False)}:</strong> {strike(html.escape(tx,quote=False))}</p>")
                 else: ps.append(f"<p>{strike(html.escape(it,quote=False))}</p>")
             parts.append('<div class="plan"><p><em>แนวทางการเขียนหัวข้อนี้ (บันทึกไว้ก่อน ยังไม่ใช่เนื้อหาเล่ม)</em></p>'+"".join(ps)+"</div>")
+        elif ln.startswith("#### "):
+            t=ln[5:].strip(); heads.append((3,t,slug(t))); parts.append(f'<h5 class="hC" id="{slug(t)}">{t}</h5>')
         elif ln.startswith("### "):
             t=ln[4:].strip(); heads.append((2,t,slug(t))); parts.append(f'<h4 class="hB" id="{slug(t)}">{t}</h4>')
         elif ln.startswith("## "):
@@ -108,11 +110,12 @@ nlines=lambda t,cpl,ind=0:max(1,math.ceil((glyphs(t)+ind)/cpl))
 def height(p):
     """ความสูงของส่วนหนึ่งของบท (หน่วย = บรรทัดเนื้อความ) รวมเชิงอรรถ"""
     p=re.sub(r'<div class="plan">.*?</div>','',p,flags=re.S); h=0.0
-    for tag,cls,body in re.findall(r'<(h[234]|p|tr)\b(?: class="([^"]*)")?[^>]*>(.*?)</\1>',p,re.S):
+    for tag,cls,body in re.findall(r'<(h[2345]|p|tr)\b(?: class="([^"]*)")?[^>]*>(.*?)</\1>',p,re.S):
         body=re.sub(r'<sup class="fnref".*?</sup>','',body)
         if tag=="h2": h+=3+1.25*nlines(body,CPL*16/20*0.93)
         elif tag=="h3": h+=1.25+1.13*nlines(body,CPL*16/18*0.93)
         elif tag=="h4": h+=nlines(body,CPL*0.93,8)
+        elif tag=="h5": h+=nlines(body,CPL*0.93,11)
         elif tag=="tr": h+=max(1,glyphs(body)/45)
         elif cls=="quote": h+=nlines(body,CPL*0.74)
         elif cls and cls.startswith("li"): h+=nlines(body,CPL*0.83)
@@ -124,8 +127,8 @@ newpage=lambda x:math.ceil(x/LPP-1e-9)*LPP
 for cid,no,nm,heads,body,w in chapters:
     if not w: continue
     pages[cid]=1+int(pos/LPP)
-    for p in re.split(r'(?=<h[34] class="h[AB]")',body):
-        m=re.match(r'<h[34] class="h[AB]" id="([^"]+)"',p)
+    for p in re.split(r'(?=<h[345] class="h[ABC]")',body):
+        m=re.match(r'<h[345] class="h[ABC]" id="([^"]+)"',p)
         # หัวข้อที่ตกบรรทัดท้ายหน้าจะไปขึ้นหน้าใหม่พร้อมเนื้อความ
         if m: pages[m.group(1)]=1+int((pos+(2.5 if p.startswith("<h3") else 1.5))/LPP)
         pos+=height(p)
@@ -146,8 +149,8 @@ for cid,no,nm,heads,body,w in chapters:
     if heads:
         nav.append("<ul>")
         for lvl,t,sid in heads:
-            if lvl==1: toc.append(f'<p class="toc t2"><span class="tl"><a href="#{sid}">{t}</a></span><span class="tp">{pages[sid]}</span></p>')
-            nav.append(f'<li class="s{"A" if lvl==1 else "B"}"><a href="#{sid}">{t}</a></li>')
+            if lvl<=2: toc.append(f'<p class="toc t{lvl+1}"><span class="tl"><a href="#{sid}">{t}</a></span><span class="tp">{pages[sid]}</span></p>')
+            nav.append(f'<li class="s{"ABC"[lvl-1]}"><a href="#{sid}">{t}</a></li>')
         nav.append("</ul>")
     nav.append("</li>")
 toc+=['<p class="toc t0"><span class="tl"><a href="#biblio">บรรณานุกรม</a></span><span class="tp">'+str(pages["biblio"])+'</span></p>','<p class="toc t0"><span class="tl"><a href="#vita">ประวัติผู้เขียน</a></span><span class="tp">'+str(pages["vita"])+'</span></p>','</section>']
