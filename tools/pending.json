@@ -1,8 +1,8 @@
 {
   "_doc": "ป้าย (รอตรวจสอบ) ในหน้าเว็บ: คีย์ = เลขเชิงอรรถ, ค่า = เหตุผลที่แสดงในเนื้อหา แก้แล้วรัน tools/make_page.py ใหม่ ตรวจเสร็จให้ลบรายการออก",
   "footnotes": {
-  "23": "ผู้ช่วยคัดจากภาพหน้า ๙ ของฉบับชำระกฤษฎีกา (sources/ประมวลกฎหมายอาญา.pdf) ผู้ใช้ยังไม่ยืนยันถ้อยคำ (sources/statutes/th-penal-code-s2-s18-for-confirmation.md)",
-  "27": "ผู้ช่วยคัดจากภาพหน้า ๑๓ ของฉบับชำระกฤษฎีกา (sources/ประมวลกฎหมายอาญา.pdf) ผู้ใช้ยังไม่ยืนยันถ้อยคำ (sources/statutes/th-penal-code-s2-s18-for-confirmation.md)"
+  "25": "ผู้ช่วยคัดจากภาพหน้า ๙ ของฉบับชำระกฤษฎีกา (sources/ประมวลกฎหมายอาญา.pdf) ผู้ใช้ยังไม่ยืนยันถ้อยคำ (sources/statutes/th-penal-code-s2-s18-for-confirmation.md)",
+  "29": "ผู้ช่วยคัดจากภาพหน้า ๑๓ ของฉบับชำระกฤษฎีกา (sources/ประมวลกฎหมายอาญา.pdf) ผู้ใช้ยังไม่ยืนยันถ้อยคำ (sources/statutes/th-penal-code-s2-s18-for-confirmation.md)"
  },
   "propagate_ah_laew": true,
   "bibliography": {
