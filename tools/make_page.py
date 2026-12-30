@@ -81,9 +81,11 @@ if cfg.get("propagate_ah_laew"):
         changed = False
         for n, li in fns.items():
             if n in marked or n in cpc_fns or n in cfg.get("cleared", {}): continue
-            m = re.search(r"อ้างแล้วเชิงอรรถที่ (\d+)", li.get_text())
-            if m and m.group(1) in marked:
-                marked[n] = f"อ้างอิงต่อจากเชิงอรรถที่ {m.group(1)} ซึ่งยังไม่ยืนยัน"; changed = True
+            # เชิงอรรถหนึ่งอาจรวมหลายแหล่ง จึงดูเป็นรายผู้เขียน งานที่ผู้ใช้ยืนยันแล้วไม่รับป้ายต่อ
+            for who, k in re.findall(r"([^;]+?), อ้างแล้วเชิงอรรถที่ (\d+)", li.get_text()):
+                if k in marked and who.replace("↑", "").strip() not in cfg.get("verified_sources", []):
+                    marked[n] = f"อ้างอิงต่อจากเชิงอรรถที่ {k} ซึ่งยังไม่ยืนยัน"; changed = True
+                    break
 for n, reason in marked.items():
     if n in fns: tag(fns[n], reason)
 for sup in main.select("sup"):          # ป้ายในเนื้อหา: ต่อท้ายตัวเลขเชิงอรรถที่ยังรอตรวจ

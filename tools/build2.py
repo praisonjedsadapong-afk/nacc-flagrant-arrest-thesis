@@ -17,7 +17,7 @@ MACROS={
  "regs":"ข้อ 45 และข้อ 48 ผู้ใช้ยืนยันถ้อยคำแล้ว 2026-11-02; ข้อ 46 และข้อ 47 อ่านจากสำเนาราชกิจจาฯ เล่ม 139 ตอนที่ 21 ก ที่ผู้ใช้อัปโหลด (sources/จับ ค้น ปปช.pdf) ผ่าน pdftotext แล้ว ยังไม่ได้เทียบภาพกับต้นฉบับ รอผู้ใช้ยืนยันถ้อยคำ",
  "reg":"ข้อ 36 ถึงข้อ 39 ผู้ใช้ยืนยันถ้อยคำแล้ว 2026-11-02; ข้อ 31 ผู้ใช้ยืนยันถ้อยคำแล้ว 2026-11-02; ข้อ 32 อ่านจากสำเนาราชกิจจาฯ เล่ม 139 ตอนที่ 21 ก ที่ผู้ใช้อัปโหลด (sources/จับ ค้น ปปช.pdf) ผ่าน pdftotext แล้ว รอผู้ใช้ยืนยันถ้อยคำเทียบต้นฉบับ ข้อวิเคราะห์ว่าปลายทางตามข้อ 39 (2) ต่างจากมาตรา 39 วรรคสี่ อิงข้อ 32",
 }
-FN_RE=re.compile(r"\[\[fn(p)?(?:@(\w+))?(?:#(\w+))?:\s*(.*?)\]\]",re.S)
+FN_RE=re.compile(r"\[\[fn(p)?(?:@(\w+))?(?:#([\w+]+))?:\s*(.*?)\]\]",re.S)  # คีย์หลายแหล่งในเชิงอรรถเดียวคั่นด้วย + เช่น #parinya+kanit
 footnotes=[]; keys={}
 def inline(t):
     t=html.escape(t,quote=False)
@@ -35,7 +35,9 @@ def render(t):
             if macro: reason=MACROS[macro]
             else: reason,body=[x.strip() for x in body.split(" :: ",1)]
         n=len(footnotes)+1; footnotes.append(dict(n=n,text=body.strip(),reason=reason,key=key))
-        if key: keys[key]=n
+        for k in (key.split('+') if key else []):
+            assert k not in keys, f'key ซ้ำ: {k}'
+            keys[k]=n
         out.append(f'<sup class="fnref" id="fnref-{n}"><a href="#fn-{n}">{n}</a></sup>'); pos=m.end()
     out.append(inline(t[pos:])); return "".join(out)
 def strike(t): return re.sub(r"~~(.+?)~~",r"<del>\1</del>",t)

@@ -7,6 +7,7 @@
 จัดประเภทด้วยกฎคำสำคัญ จึงเป็นค่าประมาณ ใช้ตรวจเบื้องต้นก่อนส่งงาน ไม่ใช่การนับด้วยมือ
 - ตัวบท/ระหว่างประเทศ, ฎีกา, เว็บ, ต่างประเทศ (อักษรละติน) แยกออก
 - "เรื่องเดียวกัน" นับเป็นแหล่งเดียวกับเชิงอรรถก่อนหน้า
+- เชิงอรรถที่รวมหลายแหล่ง (คั่นด้วยอัฒภาคนอกวงเล็บ) นับทุกแหล่ง ความหนาแน่นนับเป็นรายเชิงอรรถ
 - กุญแจแหล่งรอง = ชื่อผู้แต่งก่อน "," หรือ ". (" (ผู้แต่งเดียวกันหลายเล่มรวมเป็นหนึ่ง)
 """
 import re
@@ -26,7 +27,7 @@ STATUTE = ("ประมวลกฎหมาย", "พระราชบัญ�
 def footnotes(text):
     """คืนรายการ (หัวข้อ, ข้อความเชิงอรรถ) ตามลำดับในไฟล์"""
     out, head = [], "(ก่อนหัวข้อแรก)"
-    pat = re.compile(r"\[\[fnp?(?:#\w+)?:(.*?)\]\]", re.S)
+    pat = re.compile(r"\[\[fnp?(?:#[\w+]+)?:(.*?)\]\]", re.S)
     pos = 0
     for line in text.splitlines(keepends=True):
         m = re.match(r"^(#{1,3}) (.*)", line)
@@ -39,6 +40,20 @@ def footnotes(text):
         for f in pat.findall(text):
             out.append((head, f.split("::")[-1].strip()))
     return out
+
+
+def split_sources(fn):
+    """แยกแหล่งในเชิงอรรถเดียวที่อัฒภาคนอกวงเล็บ"""
+    parts, depth, cur = [], 0, ""
+    for ch in fn:
+        depth += (ch == "(") - (ch == ")")
+        if ch == ";" and depth <= 0:
+            parts.append(cur.strip())
+            cur = ""
+        else:
+            cur += ch
+    parts.append(cur.strip())
+    return [x for x in parts if x]
 
 
 def classify(fn, prev):
@@ -73,16 +88,17 @@ def main(argv):
     fns = footnotes(text)
     rows, prev = [], None
     for head, fn in fns:
-        c = classify(fn, prev)
-        prev = c
-        rows.append((head, c))
-    n = len(rows)
+        for src in split_sources(fn):
+            c = classify(src, prev)
+            prev = c
+            rows.append((head, c))
+    n = len(fns)
     cat = Counter(c[0] for _, c in rows)
     print(f"ไฟล์: {path}")
-    print(f"เชิงอรรถทั้งหมด {n} | " + " | ".join(f"{k} {v}" for k, v in cat.most_common()))
+    print(f"เชิงอรรถทั้งหมด {n} รายการ อ้าง {len(rows)} ครั้ง | " + " | ".join(f"{k} {v}" for k, v in cat.most_common()))
     sec = [c[1] for _, c in rows if c[0] == "แหล่งรอง"]
     cnt = Counter(sec)
-    print(f"เชิงอรรถแหล่งรอง {len(sec)} รายการ จาก {len(cnt)} แหล่ง")
+    print(f"อ้างแหล่งรอง {len(sec)} ครั้ง จาก {len(cnt)} แหล่ง")
     ok = True
     if sec:
         top, tn = cnt.most_common(1)[0]
@@ -109,12 +125,13 @@ def main(argv):
         ok &= DENSITY[0] <= d <= DENSITY[1]
     if by_head:
         print("\nรายหัวข้อ (แหล่งรองที่ต่างกัน / เชิงอรรถ):")
+        per = Counter(h for h, _ in fns)
         g = OrderedDict()
         for head, c in rows:
             g.setdefault(head, []).append(c)
         for head, cs in g.items():
             keys = {c[1] for c in cs if c[0] == "แหล่งรอง"}
-            print(f"  {len(keys):2d} / {len(cs):3d}  {head[:60]}  {', '.join(sorted(keys))[:90]}")
+            print(f"  {len(keys):2d} / {per[head]:3d}  {head[:60]}  {', '.join(sorted(keys))[:90]}")
     print("\nสรุป:", "ผ่านทุกเกณฑ์ที่ตรวจได้" if ok else "มีเกณฑ์ที่ยังไม่ผ่านหรือยังไม่มีข้อมูล")
     return 0
 
